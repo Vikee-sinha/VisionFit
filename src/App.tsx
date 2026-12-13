@@ -117,7 +117,13 @@ export default function App() {
             const landmarks = result.faceLandmarks[0];
             setFaceDetected(Boolean(landmarks));
             if (glassesGroupRef.current && rendererRef.current && sceneRef.current) {
-              updateGlasses(\n                glassesGroupRef.current,\n                landmarks,\n                currentCanvas.width,\n                currentCanvas.height,\n                result.facialTransformationMatrixes[0],\n              );
+              updateGlasses(
+                glassesGroupRef.current,
+                landmarks,
+                currentCanvas.width,
+                currentCanvas.height,
+                result.facialTransformationMatrixes[0],
+              );
               rendererRef.current.render(sceneRef.current, camera);
             }
 
