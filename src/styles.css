@@ -92,3 +92,43 @@ h2 { margin: 6px 0 0; font: 600 17px 'Space Grotesk', sans-serif; letter-spacing
   .camera-placeholder strong { font-size: 12px; }
   .camera-placeholder span { font-size: 10px; }
 }
+
+/* VisionFit virtual eyewear collection */
+.eyewear-controls { margin-top: 24px; padding-top: 21px; border-top: 1px solid var(--line); }
+.control-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.control-heading h3 { margin: 5px 0 0; font: 600 16px 'Space Grotesk', sans-serif; }
+.selection-count { color: #7f8da2; font: 9px 'DM Mono', monospace; letter-spacing: 1px; }
+.style-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.style-option { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 5px; padding: 12px; color: #eaf0f7; text-align: left; background: rgba(255,255,255,.025); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; transition: border-color .2s, background .2s, transform .2s; }
+.style-option:hover { transform: translateY(-2px); border-color: rgba(98,245,196,.35); }
+.style-option.selected { border-color: var(--mint); background: rgba(98,245,196,.075); box-shadow: inset 0 0 0 1px rgba(98,245,196,.08); }
+.frame-preview { display: flex; width: 100%; height: 49px; align-items: center; justify-content: center; gap: 3px; margin-bottom: 5px; color: var(--mint); }
+.frame-preview i { display: block; width: 34px; height: 25px; border: 2px solid currentColor; }
+.preview-classic i { border-radius: 9px 9px 12px 12px; }
+.preview-round i { width: 27px; height: 27px; border-radius: 50%; border-width: 1.5px; }
+.preview-square i { width: 34px; height: 29px; border-radius: 4px; border-width: 3px; }
+.style-name { font-size: 12px; font-weight: 700; }
+.style-detail { color: #8290a5; font-size: 10px; }
+.color-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 19px; padding-top: 16px; border-top: 1px solid var(--line); }
+.color-row > div:first-child { display: flex; flex-direction: column; gap: 4px; }
+.color-row strong { font-size: 11px; }
+.color-row span { color: #8290a5; font-size: 10px; }
+.color-options { display: flex; align-items: center; gap: 10px; }
+.color-swatch { width: 23px; height: 23px; padding: 0; border: 2px solid rgba(255,255,255,.18); border-radius: 50%; background: var(--swatch); cursor: pointer; box-shadow: 0 0 0 0 rgba(98,245,196,0); transition: box-shadow .2s, transform .2s; }
+.color-swatch:hover { transform: scale(1.1); }
+.color-swatch.active { border-color: #fff; box-shadow: 0 0 0 3px #16283a, 0 0 0 4px var(--mint); }
+.fit-tip { display: flex; gap: 10px; align-items: flex-start; margin-top: auto; padding: 13px 11px; border: 1px solid rgba(119,163,255,.16); border-radius: 9px; background: rgba(119,163,255,.045); color: #9bbcff; }
+.fit-tip span { display: flex; flex-direction: column; gap: 4px; color: #8b9aab; font-size: 10px; line-height: 1.45; }
+.fit-tip strong { color: #d3e1ff; font-size: 11px; font-weight: 600; }
+@media (max-width: 760px) {
+  .style-grid { gap: 7px; }
+  .style-option { padding: 9px; }
+  .frame-preview { transform: scale(.86); transform-origin: center; }
+  .style-detail { font-size: 9px; }
+  .color-options { gap: 8px; }
+}
+@media (max-width: 390px) {
+  .style-option { padding: 7px; }
+  .style-name { font-size: 11px; }
+  .color-swatch { width: 20px; height: 20px; }
+}
