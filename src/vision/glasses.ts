@@ -7,6 +7,7 @@ const LEFT_INNER = 133;
 const RIGHT_INNER = 362;
 const RIGHT_OUTER = 263;
 const NOSE_BRIDGE = 168;
+const NOSE_TIP = 1;
 
 function distance2D(a: NormalizedLandmark, b: NormalizedLandmark, width: number, height: number) {
   return Math.hypot((a.x - b.x) * width, (a.y - b.y) * height);
@@ -75,7 +76,7 @@ export function updateGlasses(
   height: number,
   smoothing = 0.32,
 ) {
-  if (!landmarks || landmarks.length <= NOSE_BRIDGE) {
+  if (!landmarks || landmarks.length <= NOSE_TIP) {
     group.visible = false;
     return;
   }
@@ -85,6 +86,7 @@ export function updateGlasses(
   const rightInner = landmarks[RIGHT_INNER];
   const rightOuter = landmarks[RIGHT_OUTER];
   const noseBridge = landmarks[NOSE_BRIDGE];
+  const noseTip = landmarks[NOSE_TIP];
 
   const leftCenter = {
     x: (leftOuter.x + leftInner.x) / 2,
@@ -115,6 +117,14 @@ export function updateGlasses(
   const targetScale = eyeDistance;
   const targetAngle = -eyeLineAngle;
 
+  // Estimate horizontal head rotation from how far the nose tip shifts
+  // from the midpoint between the eyes. This makes the frame turn in 3D
+  // as one side of the face becomes less visible.
+  const eyeMidX = (leftCenter.x + rightCenter.x) / 2;
+  const horizontalEyeSpan = Math.max(0.001, Math.abs(rightCenter.x - leftCenter.x));
+  const noseOffset = (noseTip.x - eyeMidX) / horizontalEyeSpan;
+  const targetYaw = THREE.MathUtils.clamp(-noseOffset * 1.7, -0.95, 0.95);
+
   // Anchor the raised centre of the glasses bridge to the nose-root landmark.
   // The small offset is the bridge's local height in createGlasses().
   const bridgeOffset = 0.075 * targetScale;
@@ -129,6 +139,7 @@ export function updateGlasses(
     group.position.set(targetX, targetY, 0);
     group.scale.set(targetScale, targetScale, targetScale);
     group.rotation.z = targetAngle;
+    group.rotation.y = targetYaw;
     group.userData.initialized = true;
   } else {
     group.position.x += (targetX - group.position.x) * smoothing;
@@ -141,6 +152,7 @@ export function updateGlasses(
     while (angleDelta > Math.PI) angleDelta -= Math.PI * 2;
     while (angleDelta < -Math.PI) angleDelta += Math.PI * 2;
     group.rotation.z += angleDelta * smoothing;
+    group.rotation.y += (targetYaw - group.rotation.y) * smoothing;
   }
 
   const normalizedEyeWidth = Math.max(0.27, Math.min(0.48, (averageEyeWidth / eyeDistance) * 0.62));
