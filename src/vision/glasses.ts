@@ -6,6 +6,7 @@ const LEFT_OUTER = 33;
 const LEFT_INNER = 133;
 const RIGHT_INNER = 362;
 const RIGHT_OUTER = 263;
+const NOSE_BRIDGE = 168;
 
 function distance2D(a: NormalizedLandmark, b: NormalizedLandmark, width: number, height: number) {
   return Math.hypot((a.x - b.x) * width, (a.y - b.y) * height);
@@ -74,7 +75,7 @@ export function updateGlasses(
   height: number,
   smoothing = 0.32,
 ) {
-  if (!landmarks || landmarks.length <= RIGHT_OUTER) {
+  if (!landmarks || landmarks.length <= NOSE_BRIDGE) {
     group.visible = false;
     return;
   }
@@ -83,6 +84,7 @@ export function updateGlasses(
   const leftInner = landmarks[LEFT_INNER];
   const rightInner = landmarks[RIGHT_INNER];
   const rightOuter = landmarks[RIGHT_OUTER];
+  const noseBridge = landmarks[NOSE_BRIDGE];
 
   const leftCenter = {
     x: (leftOuter.x + leftInner.x) / 2,
@@ -93,8 +95,6 @@ export function updateGlasses(
     y: (rightOuter.y + rightInner.y) / 2,
   };
 
-  const centerX = (leftCenter.x + rightCenter.x) / 2;
-  const centerY = (leftCenter.y + rightCenter.y) / 2;
   const eyeDistance = Math.hypot(
     (rightCenter.x - leftCenter.x) * width,
     (rightCenter.y - leftCenter.y) * height,
@@ -112,10 +112,18 @@ export function updateGlasses(
     return;
   }
 
-  const targetX = (centerX - 0.5) * width;
-  const targetY = (0.5 - centerY) * height;
   const targetScale = eyeDistance;
   const targetAngle = -eyeLineAngle;
+
+  // Anchor the raised centre of the glasses bridge to the nose-root landmark.
+  // The small offset is the bridge's local height in createGlasses().
+  const bridgeOffset = 0.075 * targetScale;
+  const rotatedBridgeX = -Math.sin(targetAngle) * bridgeOffset;
+  const rotatedBridgeY = Math.cos(targetAngle) * bridgeOffset;
+  const noseX = (noseBridge.x - 0.5) * width;
+  const noseY = (0.5 - noseBridge.y) * height;
+  const targetX = noseX - rotatedBridgeX;
+  const targetY = noseY - rotatedBridgeY;
 
   if (!group.userData.initialized) {
     group.position.set(targetX, targetY, 0);
