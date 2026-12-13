@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import type { Matrix, NormalizedLandmark } from "@mediapipe/tasks-vision";
 
-// MediaPipe eye-corner landmarks: 33/133 (one eye), 362/263 (other eye).
+export type FrameStyle = "classic" | "round" | "square";
+
 const LEFT_OUTER = 33;
 const LEFT_INNER = 133;
 const RIGHT_INNER = 362;
@@ -12,59 +13,95 @@ function distance2D(a: NormalizedLandmark, b: NormalizedLandmark, width: number,
   return Math.hypot((a.x - b.x) * width, (a.y - b.y) * height);
 }
 
-function makeRing(material: THREE.Material) {
-  const geometry = new THREE.TorusGeometry(1, 0.035, 10, 72);
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.scale.z = 0.7;
-  return mesh;
+function makeTube(points: THREE.Vector3[], radius: number, material: THREE.Material, closed = false) {
+  const curve = new THREE.CatmullRomCurve3(points, closed, "centripetal");
+  return new THREE.Mesh(new THREE.TubeGeometry(curve, closed ? 72 : 24, radius, 8, closed), material);
 }
 
-function makeTube(points: THREE.Vector3[], radius: number, material: THREE.Material) {
-  const curve = new THREE.CatmullRomCurve3(points);
-  return new THREE.Mesh(new THREE.TubeGeometry(curve, 24, radius, 8, false), material);
+function roundedFramePoints(centerX: number, width: number, height: number, radius: number) {
+  const points: THREE.Vector3[] = [];
+  const corners = [
+    { x: centerX + width / 2 - radius, y: height / 2 - radius, start: 0 },
+    { x: centerX - width / 2 + radius, y: height / 2 - radius, start: 90 },
+    { x: centerX - width / 2 + radius, y: -height / 2 + radius, start: 180 },
+    { x: centerX + width / 2 - radius, y: -height / 2 + radius, start: 270 },
+  ];
+  for (const corner of corners) {
+    for (let i = 0; i <= 8; i++) {
+      const angle = THREE.MathUtils.degToRad(corner.start + i * 90 / 8);
+      points.push(new THREE.Vector3(
+        corner.x + Math.cos(angle) * radius,
+        corner.y + Math.sin(angle) * radius,
+        0,
+      ));
+    }
+  }
+  return points;
 }
 
-export function createGlasses(): THREE.Group {
+export function createGlasses(style: FrameStyle = "classic", color = "#63f2c2"): THREE.Group {
   const group = new THREE.Group();
-  const frameMaterial = new THREE.MeshBasicMaterial({ color: 0x63f2c2 });
+  const frameMaterial = new THREE.MeshStandardMaterial({
+    color,
+    metalness: style === "round" ? 0.78 : 0.48,
+    roughness: style === "round" ? 0.24 : 0.38,
+  });
   const lensMaterial = new THREE.MeshBasicMaterial({
-    color: 0x63f2c2,
+    color: 0xb8e8ff,
     transparent: true,
-    opacity: 0.075,
+    opacity: 0.105,
     side: THREE.DoubleSide,
     depthWrite: false,
   });
 
-  for (const x of [-0.5, 0.5]) {
-    const rim = makeRing(frameMaterial);
-    rim.position.set(x, 0, 0);
+  for (const centerX of [-0.5, 0.5]) {
+    let rim: THREE.Mesh;
+    if (style === "round") {
+      rim = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.025, 12, 72), frameMaterial);
+      rim.scale.set(1.08, 0.92, 1);
+    } else {
+      const width = style === "square" ? 0.47 : 0.43;
+      const height = style === "square" ? 0.37 : 0.31;
+      const radius = style === "square" ? 0.055 : 0.105;
+      rim = makeTube(roundedFramePoints(centerX, width, height, radius), 0.026, frameMaterial, true);
+    }
+    rim.position.x = centerX;
     group.add(rim);
 
-    const lens = new THREE.Mesh(new THREE.CircleGeometry(1, 48), lensMaterial);
-    lens.scale.set(0.42, 0.29, 1);
-    lens.position.set(x, 0, -0.012);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(1, 56), lensMaterial);
+    lens.scale.set(
+      style === "round" ? 0.175 : style === "square" ? 0.205 : 0.185,
+      style === "round" ? 0.16 : style === "square" ? 0.15 : 0.135,
+      1,
+    );
+    lens.position.set(centerX, 0, -0.012);
     group.add(lens);
   }
 
-  group.add(makeTube(
-    [new THREE.Vector3(-0.12, 0.015, 0.015), new THREE.Vector3(0, 0.075, 0.04), new THREE.Vector3(0.12, 0.015, 0.015)],
-    0.035,
-    frameMaterial,
-  ));
+  group.add(makeTube([
+    new THREE.Vector3(-0.12, 0.015, 0.015),
+    new THREE.Vector3(-0.065, 0.07, 0.045),
+    new THREE.Vector3(0, 0.075, 0.05),
+    new THREE.Vector3(0.065, 0.07, 0.045),
+    new THREE.Vector3(0.12, 0.015, 0.015),
+  ], style === "round" ? 0.022 : 0.03, frameMaterial));
 
-  // Simple temple arms extend back from the outside corners.
+  // Temples extend backwards from the outer corners, so they turn with the face.
   group.add(makeTube([
-    new THREE.Vector3(-0.93, 0.02, 0),
-    new THREE.Vector3(-1.05, 0.015, -0.08),
-    new THREE.Vector3(-1.18, -0.015, -0.22),
-  ], 0.025, frameMaterial));
+    new THREE.Vector3(-0.91, 0.015, 0),
+    new THREE.Vector3(-1.02, 0.005, -0.07),
+    new THREE.Vector3(-1.13, -0.025, -0.22),
+    new THREE.Vector3(-1.17, -0.055, -0.31),
+  ], 0.018, frameMaterial));
   group.add(makeTube([
-    new THREE.Vector3(0.93, 0.02, 0),
-    new THREE.Vector3(1.05, 0.015, -0.08),
-    new THREE.Vector3(1.18, -0.015, -0.22),
-  ], 0.025, frameMaterial));
+    new THREE.Vector3(0.91, 0.015, 0),
+    new THREE.Vector3(1.02, 0.005, -0.07),
+    new THREE.Vector3(1.13, -0.025, -0.22),
+    new THREE.Vector3(1.17, -0.055, -0.31),
+  ], 0.018, frameMaterial));
 
   group.visible = false;
+  group.userData.initialized = false;
   return group;
 }
 
@@ -104,23 +141,21 @@ export function updateGlasses(
     (rightCenter.y - leftCenter.y) * height,
     (rightCenter.x - leftCenter.x) * width,
   );
-  const leftEyeWidth = distance2D(leftOuter, leftInner, width, height);
-  const rightEyeWidth = distance2D(rightInner, rightOuter, width, height);
-  const averageEyeWidth = (leftEyeWidth + rightEyeWidth) / 2;
+  const averageEyeWidth = (
+    distance2D(leftOuter, leftInner, width, height) +
+    distance2D(rightInner, rightOuter, width, height)
+  ) / 2;
 
-  if (!Number.isFinite(eyeDistance) || eyeDistance < 20) {
-    group.visible = false;
+  if (!Number.isFinite(eyeDistance) || eyeDistance < 20 || !Number.isFinite(averageEyeWidth)) {
     return;
   }
 
   const targetScale = eyeDistance;
-  const fallbackRotation = new THREE.Euler(0, 0, -eyeLineAngle, "XYZ");
-  const targetQuaternion = new THREE.Quaternion().setFromEuler(fallbackRotation);
+  const targetQuaternion = new THREE.Quaternion().setFromEuler(
+    new THREE.Euler(0, 0, -eyeLineAngle, "XYZ"),
+  );
   let targetDepth = 0;
 
-  // MediaPipe returns a 4x4 canonical-face-to-observed-face transform.
-  // Use its rotation for yaw, pitch and roll; retain landmark-based positioning
-  // so the bridge stays attached to the detected nose root.
   if (
     facialTransform &&
     facialTransform.rows === 4 &&
@@ -132,13 +167,10 @@ export function updateGlasses(
     const matrixPosition = new THREE.Vector3();
     const matrixScale = new THREE.Vector3();
     transformMatrix.decompose(matrixPosition, targetQuaternion, matrixScale);
-
-    // MediaPipe's matrix translation provides the face's estimated depth.
-    // Keep it bounded to the overlay camera's useful range.
     targetDepth = THREE.MathUtils.clamp(matrixPosition.z, -250, 50);
   }
 
-  // Anchor the glasses bridge to the nose-root landmark after applying head pose.
+  // Use the nose-root landmark as the fit anchor, then rotate the offset with head pose.
   const bridgeOffset = new THREE.Vector3(0, 0.075 * targetScale, 0)
     .applyQuaternion(targetQuaternion);
   const noseX = (noseBridge.x - 0.5) * width;
@@ -148,23 +180,15 @@ export function updateGlasses(
 
   if (!group.userData.initialized) {
     group.position.set(targetX, targetY, targetDepth);
-    group.scale.set(targetScale, targetScale, targetScale);
+    group.scale.setScalar(targetScale);
     group.quaternion.copy(targetQuaternion);
     group.userData.initialized = true;
   } else {
     group.position.x += (targetX - group.position.x) * smoothing;
     group.position.y += (targetY - group.position.y) * smoothing;
     group.position.z += (targetDepth - group.position.z) * smoothing;
-    const nextScale = group.scale.x + (targetScale - group.scale.x) * smoothing;
-    group.scale.setScalar(nextScale);
+    group.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), smoothing);
     group.quaternion.slerp(targetQuaternion, smoothing);
-  }
-
-  const normalizedEyeWidth = Math.max(0.27, Math.min(0.48, (averageEyeWidth / eyeDistance) * 0.62));
-  for (const child of group.children) {
-    if (child instanceof THREE.Mesh && child.geometry instanceof THREE.TorusGeometry) {
-      child.scale.set(normalizedEyeWidth, normalizedEyeWidth * 0.72, 0.7);
-    }
   }
 
   group.visible = true;
