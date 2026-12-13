@@ -116,6 +116,7 @@ export function updateGlasses(
   const targetScale = eyeDistance;
   const fallbackRotation = new THREE.Euler(0, 0, -eyeLineAngle, "XYZ");
   const targetQuaternion = new THREE.Quaternion().setFromEuler(fallbackRotation);
+  let targetDepth = 0;
 
   // MediaPipe returns a 4x4 canonical-face-to-observed-face transform.
   // Use its rotation for yaw, pitch and roll; retain landmark-based positioning
@@ -131,6 +132,10 @@ export function updateGlasses(
     const matrixPosition = new THREE.Vector3();
     const matrixScale = new THREE.Vector3();
     transformMatrix.decompose(matrixPosition, targetQuaternion, matrixScale);
+
+    // MediaPipe's matrix translation provides the face's estimated depth.
+    // Keep it bounded to the overlay camera's useful range.
+    targetDepth = THREE.MathUtils.clamp(matrixPosition.z, -250, 50);
   }
 
   // Anchor the glasses bridge to the nose-root landmark after applying head pose.
@@ -142,13 +147,14 @@ export function updateGlasses(
   const targetY = noseY - bridgeOffset.y;
 
   if (!group.userData.initialized) {
-    group.position.set(targetX, targetY, 0);
+    group.position.set(targetX, targetY, targetDepth);
     group.scale.set(targetScale, targetScale, targetScale);
     group.quaternion.copy(targetQuaternion);
     group.userData.initialized = true;
   } else {
     group.position.x += (targetX - group.position.x) * smoothing;
     group.position.y += (targetY - group.position.y) * smoothing;
+    group.position.z += (targetDepth - group.position.z) * smoothing;
     const nextScale = group.scale.x + (targetScale - group.scale.x) * smoothing;
     group.scale.setScalar(nextScale);
     group.quaternion.slerp(targetQuaternion, smoothing);
