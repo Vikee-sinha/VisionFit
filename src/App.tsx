@@ -60,14 +60,7 @@ export default function App() {
     });
     scene.add(next);
     glassesGroupRef.current = next;
-    if (rendererRef.current) rendererRef.current.render(scene, new THREE.OrthographicCamera(
-      -(videoRef.current?.videoWidth || 1280) / 2,
-      (videoRef.current?.videoWidth || 1280) / 2,
-      (videoRef.current?.videoHeight || 720) / 2,
-      -(videoRef.current?.videoHeight || 720) / 2,
-      0.1,
-      1000,
-    ));
+    // The live detection loop renders the newly selected frame on its next tick.
   };
 
   const stopCamera = useCallback(() => {
@@ -129,6 +122,10 @@ export default function App() {
       if (!canvas || !context || !glassesCanvas) throw new Error("Could not initialize the camera overlays.");
 
       const scene = new THREE.Scene();
+      scene.add(new THREE.AmbientLight(0xffffff, 1.35));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.1);
+      keyLight.position.set(0, 0, 500);
+      scene.add(keyLight);
       const camera = new THREE.OrthographicCamera(-video.videoWidth / 2, video.videoWidth / 2, video.videoHeight / 2, -video.videoHeight / 2, 0.1, 1000);
       camera.position.z = 100;
       const renderer = new THREE.WebGLRenderer({ canvas: glassesCanvas, alpha: true, antialias: true });
