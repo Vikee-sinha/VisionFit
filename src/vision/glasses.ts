@@ -63,7 +63,7 @@ export function createGlasses(style: FrameStyle = "classic", color = "#63f2c2"):
       const width = style === "square" ? 0.47 : 0.43;
       const height = style === "square" ? 0.37 : 0.31;
       const radius = style === "square" ? 0.055 : 0.105;
-      rim = makeTube(roundedFramePoints(centerX, width, height, radius), 0.026, frameMaterial, true);
+      rim = makeTube(roundedFramePoints(0, width, height, radius), 0.026, frameMaterial, true);
     }
     rim.position.x = centerX;
     group.add(rim);
